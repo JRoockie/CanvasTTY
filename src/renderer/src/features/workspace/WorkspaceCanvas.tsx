@@ -33,6 +33,7 @@ import { UiIcon } from "../../components/UiIcon";
 import { t } from "../../lib/i18n";
 import { displayCanvasNavigationBinding, displayShortcutBinding, isRenameInputTarget, isShortcutCaptureTarget, matchesPhysicalOrLayoutKey, matchesShortcut, shouldKeepNativeKeyboardInput } from "../../lib/shortcuts";
 import { BrowserCard } from "../browser/BrowserCard";
+import { clearsCanvasSelectionOnEscape } from "./escapeSelection";
 import type { FileBrowserCardProps, FileSessionOption } from "../files/FileBrowserCard";
 import { fileCardRuntimeFor, type FileCardRuntimeState } from "../files/fileCardRuntime";
 import { attentionQueueRenderedAt, attentionSessions } from "../home/attentionQueue";
@@ -1091,6 +1092,27 @@ export function WorkspaceCanvas(props: WorkspaceCanvasProps): React.JSX.Element 
     return () => window.removeEventListener("keydown", handleShortcut, true);
   }, [activeSessionId, browserViewVisible, homeEditing, onOpenSettings,
     settings.shortcuts, settings.terminalBorderSkin]);
+
+  // Escape drops the canvas selection. It deliberately does not preventDefault: a focused terminal
+  // still receives its own Escape after the card loses the selection highlight.
+  useEffect(() => {
+    const overlayOpen = homeEditing || contextMenu !== null || regionEditor !== null
+      || commandPaletteOpen || radialLauncher !== null;
+    const clearOnEscape = (event: KeyboardEvent): void => {
+      const selectionActive = marqueeSelection.size > 0
+        || focusController.stateRef.current.id !== null
+        || activeSessionId !== null
+        || browserSelected;
+      if (!clearsCanvasSelectionOnEscape(event, overlayOpen, selectionActive)) return;
+      setMarqueeSelection(EMPTY_MARQUEE_SELECTION);
+      focusController.focus(null, "explicit");
+      onClearCanvasSelection();
+    };
+    window.addEventListener("keydown", clearOnEscape, true);
+    return () => window.removeEventListener("keydown", clearOnEscape, true);
+  }, [activeSessionId, browserSelected, commandPaletteOpen, contextMenu, focusController.focus,
+    focusController.stateRef, homeEditing, marqueeSelection.size, onClearCanvasSelection,
+    radialLauncher, regionEditor]);
 
   const themeBackground = (BUNDLED_CANVAS_BACKGROUND_IDS as readonly string[]).includes(settings.canvasBackground)
     ? settings.canvasBackground : undefined;

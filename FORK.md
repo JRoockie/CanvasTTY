@@ -185,6 +185,19 @@ Hermes с недавних версий выполняет ход не в сво
 | `src/renderer/src/features/workspace/canvasWheelRouting.ts` | `focused-local` участвует в `overFocusedWidget` наравне с `local` |
 | `tests/canvas-wheel-routing.test.mjs` | без фокуса — канвас; после фокуса редактор держит колесо; заголовок и фон панорамируют; блюр возвращает колесо канвасу |
 
+### 10. Escape снимает выделение с выбранного окна (issue #12)
+
+Escape на канвасе теперь сбрасывает выделение: активную карточку терминала/браузера
+(`activeSessionId`/`browserSelected`), группу марки-выделения (`marqueeSelection`) и фокус-рамку
+виджета. Клавиша не перехватывается в текстовых полях, переименовании и при открытых меню/палитре/
+регионе; событие не глушится, поэтому сфокусированный терминал всё равно получает свой Escape.
+
+| Файл | Что делает |
+|---|---|
+| `src/renderer/src/features/workspace/escapeSelection.ts` | `clearsCanvasSelectionOnEscape` — чистое решение: Escape, не repeat, нет оверлея, есть выделение, цель не текстовое поле |
+| `src/renderer/src/features/workspace/WorkspaceCanvas.tsx` | отдельный capture-листенер сбрасывает `marqueeSelection`, фокус виджета и `onClearCanvasSelection()` |
+| `tests/escape-clears-selection.test.mjs` | фон/оверлей/поля/повтор клавиши и проводка в `WorkspaceCanvas` |
+
 ## Настройка после установки
 
 1. Лимиты видны только для включённых строк: Настройки → Агенты → «Отображение лимитов» →
