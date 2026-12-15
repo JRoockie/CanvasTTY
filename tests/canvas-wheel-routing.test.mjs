@@ -25,7 +25,7 @@ class TestElement {
   }
 }
 
-function dispatchWheel(target, applyCanvasWheel) {
+function dispatchWheel(target, applyCanvasWheel, focusedWidgetId = null) {
   let defaultPrevented = false;
   let propagationStopped = false;
   const event = {
@@ -41,8 +41,8 @@ function dispatchWheel(target, applyCanvasWheel) {
     stopPropagation() { propagationStopped = true; }
   };
   const canvasClaimed = routeCanvasWheelEvent(event, {
-    focusedWidgetId: null,
-    captureMode: "off",
+    focusedWidgetId,
+    captureMode: "key",
     wheelOverrideActive: false,
     navigationOverrideActive: false,
     getBounds: () => ({ width: 800, height: 600 }),
@@ -51,7 +51,7 @@ function dispatchWheel(target, applyCanvasWheel) {
   return { canvasClaimed, defaultPrevented, propagationStopped };
 }
 
-test("sticky-note editor keeps its wheel while header and canvas background navigate", () => {
+test("sticky-note editor keeps its wheel only after the note is clicked", () => {
   const priorElement = globalThis.Element;
   globalThis.Element = TestElement;
   try {
@@ -63,8 +63,20 @@ test("sticky-note editor keeps its wheel while header and canvas background navi
     const canvasEvents = [];
     const applyCanvasWheel = (input) => canvasEvents.push(input);
 
+    const documentStub = { activeElement: null };
+    for (const element of [card, editor, header, background]) element.ownerDocument = documentStub;
+
     assert.equal(card.dataset.canvasWidgetId, "note:note-1");
-    assert.equal(card.dataset.canvasWidgetFocusable, undefined);
+    assert.equal(editor.attributes["data-canvas-wheel-priority"], "focused-local");
+
+    // Unfocused note: the wheel pans the canvas instead of scrolling its text.
+    assert.deepEqual(dispatchWheel(editor, applyCanvasWheel), {
+      canvasClaimed: true,
+      defaultPrevented: true,
+      propagationStopped: true
+    });
+    // Clicked note (editor has text focus): the editor keeps its wheel; header and background still pan.
+    documentStub.activeElement = editor;
     assert.deepEqual(dispatchWheel(editor, applyCanvasWheel), {
       canvasClaimed: false,
       defaultPrevented: false,
@@ -80,7 +92,14 @@ test("sticky-note editor keeps its wheel while header and canvas background navi
       defaultPrevented: true,
       propagationStopped: true
     });
-    assert.equal(canvasEvents.length, 2);
+    // Click elsewhere blurs the note: the wheel pans the canvas again.
+    documentStub.activeElement = header;
+    assert.deepEqual(dispatchWheel(editor, applyCanvasWheel), {
+      canvasClaimed: true,
+      defaultPrevented: true,
+      propagationStopped: true
+    });
+    assert.equal(canvasEvents.length, 4);
     assert.deepEqual(canvasEvents[0], {
       clientX: 40,
       clientY: 60,

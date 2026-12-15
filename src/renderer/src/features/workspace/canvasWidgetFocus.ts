@@ -57,6 +57,13 @@ export function isPriorityLocalCanvasWheelTarget(target: EventTarget | null): bo
     && target.closest('[data-canvas-wheel-priority="local"]') !== null;
 }
 
+/** A local wheel surface that only wins while it is the focused element (e.g. a clicked note editor). */
+export function isFocusedLocalCanvasWheelTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const local = target.closest('[data-canvas-wheel-priority="focused-local"]');
+  return local !== null && local.ownerDocument?.activeElement === local;
+}
+
 export function acceptsTextInput(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest("textarea, input, select, [contenteditable='true']"));
 }

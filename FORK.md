@@ -170,6 +170,21 @@ Hermes с недавних версий выполняет ход не в сво
 | `src/main/services/agent-runtime/ProviderRuntimeLaunch.ts` | `HERMES_HOOKS`: `post_tool_call` → `working` |
 | `tests/status-signal-watchdog.test.mjs` | окно, сброс, `idle`, `needs_approval`, `forget`, константа |
 
+### 9. Колесо над заметкой скроллит текст только после клика (issue #11)
+
+Раньше у `textarea` заметки стоял `data-canvas-wheel-priority="local"`: колесо/тачпад, попав
+курсором на заметку, сразу скроллил её текст и переставал панорамировать канвас, хотя по заметке
+не кликали. Теперь локальный приоритет у заметки — `focused-local`: он срабатывает, только пока
+редактор держит фокус ввода (по нему кликнули). Без фокуса колесо над заметкой уходит в канвас,
+клик по фону или заголовку снимает фокус с текста и возвращает колесо канвасу.
+
+| Файл | Что делает |
+|---|---|
+| `src/renderer/src/features/notes/stickyNoteWheelAttributes.ts` | редактор заметки помечен `data-canvas-wheel-priority="focused-local"` вместо `local` |
+| `src/renderer/src/features/workspace/canvasWidgetFocus.ts` | `isFocusedLocalCanvasWheelTarget` — локальный приоритет только у сфокусированного элемента (`document.activeElement`) |
+| `src/renderer/src/features/workspace/canvasWheelRouting.ts` | `focused-local` участвует в `overFocusedWidget` наравне с `local` |
+| `tests/canvas-wheel-routing.test.mjs` | без фокуса — канвас; после фокуса редактор держит колесо; заголовок и фон панорамируют; блюр возвращает колесо канвасу |
+
 ## Настройка после установки
 
 1. Лимиты видны только для включённых строк: Настройки → Агенты → «Отображение лимитов» →

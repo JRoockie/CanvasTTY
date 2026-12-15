@@ -5,6 +5,7 @@ import {
 } from "../../../../shared/canvasNavigation.ts";
 import {
   isFocusedCanvasWidgetTarget,
+  isFocusedLocalCanvasWheelTarget,
   isPriorityLocalCanvasWheelTarget
 } from "./canvasWidgetFocus.ts";
 
@@ -26,7 +27,8 @@ export interface CanvasWheelRoutingInput {
 
 /** Route a native wheel event and report whether canvas navigation claimed it. */
 export function routeCanvasWheelEvent(event: WheelEvent, input: CanvasWheelRoutingInput): boolean {
-  const priorityLocalOwner = isPriorityLocalCanvasWheelTarget(event.target);
+  const priorityLocalOwner = isPriorityLocalCanvasWheelTarget(event.target)
+    || isFocusedLocalCanvasWheelTarget(event.target);
   const browserFreezeOwned = !priorityLocalOwner
     && event.target instanceof Element
     && event.target.closest('[data-browser-canvas-wheel-owner="canvas"]') !== null;
